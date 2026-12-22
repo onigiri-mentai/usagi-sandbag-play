@@ -1,5 +1,5 @@
-import {players,Rhythm,flourish,isHundred} from './rhythm.js?v=4';
-import {Sampler} from './sound.js?v=4';
+import {players,Rhythm,bandSize,flourish,isHundred} from './rhythm.js?v=5';
+import {Sampler} from './sound.js?v=5';
 
 // 18x18 instrument sprites. The silhouettes stay in sight while players join.
 const art=[
@@ -100,28 +100,35 @@ const art=[
 '..................'
 ]];
 const colors={X:'#572613',R:'#eb6585',P:'#ff95b0',Y:'#ffd46e',O:'#ec9136',M:'#76dcb1',S:'#3eb38b',H:'#cfefdd',W:'#fffef3',L:'#ac82cd',V:'#d6b7f4'};
+export function instrumentIcon(idx){
+  const icon=document.createElement('canvas');
+  icon.width=18;icon.height=18;icon.setAttribute('aria-hidden','true');
+  const ctx=icon.getContext('2d');
+  art[idx].forEach((row,y)=>Array.from(row).forEach((c,x)=>{
+    if(colors[c]){ctx.fillStyle=colors[c];ctx.fillRect(x,y,1,1)}
+  }));
+  return icon;
+}
 export function createBandView(container,notice,reduced){
-  const icons=players.map(({name,at},idx)=>{
-    const icon=document.createElement('canvas');
-    icon.width=18;icon.height=18;icon.setAttribute('aria-hidden','true');
-    const ctx=icon.getContext('2d');
-    art[idx].forEach((row,y)=>Array.from(row).forEach((c,x)=>{
-      if(colors[c]){ctx.fillStyle=colors[c];ctx.fillRect(x,y,1,1)}
-    }));
-    container.append(icon);
-    return icon;
-  });
-  let reset,visible=0;
-  function show(n,joined=-1){
-    if(n===visible)return;
-    visible=n;
-    icons.forEach((icon,i)=>icon.classList.toggle('here',i<n));
-    const names=players.slice(0,n).map(p=>p.name).join('、');
-    container.setAttribute('aria-label',names+'が演奏。'+(n<players.length?'次は'+players[n].at+'回で'+players[n].name:'全員参加！'));
+  const icons=players.map((p,i)=>instrumentIcon(i));
+  container.querySelector('.lineup').append(...icons);
+  let reset,visible=0,selection;
+  function show(n,joined,parts){
+    if(n===visible&&parts===selection)return;
+    visible=n;selection=parts;
+    const manual=parts.length>0;
+    icons.forEach((icon,i)=>{
+      icon.hidden=manual&&!parts.includes(players[i].id);
+      icon.classList.toggle('here',manual||i<n);
+    });
+    const names=players.filter((p,i)=>manual?parts.includes(p.id):i<n).map(p=>p.name);
+    const next=n<players.length?'次は'+players[n].at+'回で'+players[n].name:'全員参加！';
+    container.querySelector('.sr').textContent=names.join('、')+'が演奏。'+(manual?'':'おまかせ。'+next);
+    clearTimeout(reset);
+    notice.parentElement.classList.remove('joining');
     if(joined>0){
       notice.textContent=players[joined].name+'が仲間入り！';
       notice.parentElement.classList.add('joining');
-      clearTimeout(reset);
       reset=setTimeout(()=>notice.parentElement.classList.remove('joining'),1770);
     }
   }
@@ -132,20 +139,29 @@ export function createBandView(container,notice,reduced){
     icon.getAnimations().forEach(a=>a.cancel());
     icon.animate([{transform:'translateY(0)'},{transform:'translateY('+jump+'px)',offset:.24},{transform:'translateY(0)'}],{duration:entry?380:185});
   }
-  show(1);
   return {show,bounce};
 }
 
 // The audio clock owns the sound. The animation loop consumes the same
 // note offsets, without waiting for a particular screen refresh rate.
 export class Band {
-  constructor(view,enabled){
+  constructor(view,enabled,mix){
     this.view=view;
     this.performing=false;
     this.enabled=enabled;
-    this.rhythm=new Rhythm();
+    this.rhythm=new Rhythm(mix);
     this.sampler=new Sampler();
     this.cues=[];this.notes=[];this.duckUntil=-Infinity;
+    this.showMix();
+  }
+  showMix(){
+    const {parts}=this.rhythm;
+    this.view.show(parts.length||Math.max(1,bandSize(this.rhythm.taps)),-1,parts);
+  }
+  setMix(mix){
+    this.silence();
+    this.rhythm.parts=mix;
+    this.showMix();
   }
   setPerformance(on){
     if(this.performing===on)return;
@@ -159,7 +175,7 @@ export class Band {
     this.sampler.stop();
     if(on){
       this.wakeAudio();
-      if(this.performing)this.sampler.play([{voice:'wood',pitch:79,gain:.66,at:0}],performance.now(),'switch');
+      if(this.performing)this.previewInstrument(this.rhythm.parts[0]||'wood');
     }
   }
   silence(){
@@ -173,6 +189,28 @@ export class Band {
     this.wakeAudio();
     this.sampler.stop('preview');
     this.sampler.play([{voice,pitch:60,gain:1,at:0}],performance.now(),'preview');
+  }
+  previewInstrument(id){
+    if(!this.enabled)return;
+    this.wakeAudio();
+    this.sampler.stop('preview');
+    const sample=new Rhythm([id]);
+    this.sampler.play(sample.tap(0,0).live.filter(e=>e.part>=0),performance.now(),'preview');
+  }
+  previewMix(mix,voice){
+    if(!this.enabled)return;
+    this.wakeAudio();
+    this.sampler.stop('preview');
+    // A separate phrase keeps the preview out of the score and the real song.
+    const sample=new Rhythm(mix);
+    const start=performance.now()+10;
+    const times=[0,280,560,700];
+    let plan;
+    for(const t of times){
+      plan=sample.tap(t,0,voice);
+      this.sampler.play(plan.live,start+t,'preview');
+    }
+    this.sampler.play(plan.reply,start+times.at(-1)+plan.pause,'preview');
   }
   unlockCue(now){
     if(!this.enabled)return;
@@ -201,7 +239,7 @@ export class Band {
     this.notes=[];
     const plan=this.rhythm.tap(now,score,voice);
     const {live,reply,n,joined,pause}=plan;
-    this.view.show(n,joined);
+    this.view.show(n,joined,this.rhythm.parts);
     const stage=(events,when,answer)=>{
       const partTimes=new Map();
       for(const ev of events){
@@ -226,7 +264,8 @@ export class Band {
       const c=this.cues.shift();
       if(time-c.t>150)continue;
       this.view.bounce(c.part,c.entry);
-      if(c.answer&&c.part===0)this.notes.push(c.t);
+      // All players share a reply beat. Draw a single note, even in a duet.
+      if(c.answer&&c.t!==this.notes.at(-1))this.notes.push(c.t);
     }
     this.notes=this.notes.filter(t=>time-t<580);
     return this.cues.length>0||this.notes.length>0;

@@ -31,6 +31,9 @@ export function makeSounds(){
     low+=.34*(noise()-low);
     return .36*env(t,.0027,.027)*(bend(262,86,.034,t)+.58*low);
   });
+  // A short higher partial keeps the kick audible on small phone speakers.
+  add('kick',60,.245,t=>.33*env(t,.0013,.062)*
+    (bend(184,60,.017,t)+.38*bend(368,120,.017,t)+.15*osc(2320,t)*Math.exp(-t/.004)));
   let prev=0;
   add('hat',60,.11,t=>{
     const n=noise(),h=n-prev;prev=n;

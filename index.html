@@ -7,8 +7,8 @@
 <meta name="description" content="タップでうさぎがパンチ。演奏モードでリズム遊びもできるよ。">
 <title>うさぎサンドバッグ（仮）</title>
 <link rel="icon" href="./glove.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=4">
-<script type="module" src="./game.js?v=4"></script>
+<link rel="stylesheet" href="./style.css?v=5">
+<script type="module" src="./game.js?v=5"></script>
 </head>
 <body>
 <main id="game">
@@ -23,7 +23,7 @@
       <div class="gear">
         <button type="button" id="mode" role="switch" aria-label="演奏モード" aria-checked="false">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges">
-            <path d="M6 4h5V3h4V2h3v13h-2v2h-4v-1h-1v-3h2v-1h3V7h-4v1H8v9H6v2H2v-1H1v-3h2v-1h3z"/>
+            <path id="music-note" d="M6 4h5V3h4V2h3v13h-2v2h-4v-1h-1v-3h2v-1h3V7h-4v1H8v9H6v2H2v-1H1v-3h2v-1h3z"/>
           </svg>
           演奏モード
           <span class="track" aria-hidden="true"><span id="state">OFF</span></span>
@@ -66,7 +66,11 @@
     <div id="stage">
       <canvas id="play" width="216" height="196" aria-label="ピンクのグローブをつけたクリーム色のうさぎと、ミント色のサンドバッグ" role="img"></canvas>
     </div>
-    <div id="band" hidden role="img" aria-label="楽器"></div>
+    <button type="button" id="band" hidden aria-label="楽器をえらぶ" aria-haspopup="dialog" aria-controls="instruments" aria-describedby="band-status">
+      <span class="lineup" aria-hidden="true"></span>
+      <span class="band-edit">楽器<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 3h16v2H0zM0 11h16v2H0zM3 1h5v6H3zm5 8h5v6H8z"/><path fill="#ff8ba8" d="M4 2h3v4H4zm5 8h3v4H9z"/></svg></span>
+      <span id="band-status" class="sr"></span>
+    </button>
     <div class="controls">
       <button type="button" id="punch" aria-label="パンチ！" aria-keyshortcuts="Space">
         <svg class="cap" viewBox="0 0 104 32" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges">
@@ -88,13 +92,43 @@
   </div>
   <canvas hidden id="party" aria-hidden="true"></canvas>
 </main>
+<dialog id="instruments" aria-labelledby="mix-title" aria-describedby="mix-tip">
+  <section class="studio">
+    <div class="sheet-title">
+      <h2 id="mix-title"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 20 20" fill="#b44a68" shape-rendering="crispEdges"><use href="#music-note"/></svg>楽器をえらぶ</h2>
+      <button type="button" id="close-mix" aria-label="閉じる" autofocus>
+        <svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><use href="#close-icon"/></svg>
+      </button>
+    </div>
+    <p id="mix-tip">好きな楽器をいくつでも選べるよ</p>
+    <div id="mix-list" role="group" aria-label="楽器の組み合わせ">
+      <button type="button" id="mix-auto" class="bag-card" aria-pressed="true">
+        <svg width="54" height="54" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#572613" d="M6 6h5V5h4V4h5v14h-2v2h-5v-1h-1v-5h2v-1h3V9h-4v1H9v10H7v2H2v-1H1v-5h2v-1h3z"/>
+          <path fill="#ff8ca6" d="M7 7h5V6h4V5h3v12h-2v2h-4v-4h2v-1h3V8h-6v1H8v10H6v2H2v-4h2v-1h3z"/>
+          <path fill="#ffe9cc" d="M3 18h2v1H3zm11-2h2v1h-2z"/>
+          <path fill="#f4a21e" d="M3 2h2v2h2v2H5v2H3V6H1V4h2z"/>
+          <path fill="#37b389" d="M20 17h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
+        </svg>
+        <strong>おまかせ</strong>
+      </button>
+    </div>
+    <p id="mix-note" role="status"></p>
+    <div class="mix-actions">
+      <button type="button" id="mix-listen" class="pixel-button">
+        <svg width="14" height="16" viewBox="0 0 7 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v1h2v1h2v1h1v2H6v1H4v1H2v1H0z"/></svg>試聴
+      </button>
+      <button type="button" id="apply-mix" class="pixel-button">これで演奏</button>
+    </div>
+  </section>
+</dialog>
 <dialog id="collection" aria-labelledby="bag-title">
   <section class="album">
     <div class="sheet-title">
       <h2 id="bag-title"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 22 22" shape-rendering="crispEdges"><use href="#gift"/></svg>バッグをえらぶ</h2>
       <button type="button" id="close-bags" aria-label="閉じる" autofocus>
         <svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-          <path d="M1 1H5V3H7V5H9V3H11V1H15V5H13V7H11V9H13V11H15V15H11V13H9V11H7V13H5V15H1V11H3V9H5V7H3V5H1Z"/>
+          <path id="close-icon" d="M1 1H5V3H7V5H9V3H11V1H15V5H13V7H11V9H13V11H15V15H11V13H9V11H7V13H5V15H1V11H3V9H5V7H3V5H1Z"/>
         </svg>
       </button>
     </div>

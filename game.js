@@ -1,4 +1,6 @@
-import {Band,createBandView} from './band.js?v=4';
+import {Band,createBandView} from './band.js?v=5';
+import {readMix} from './rhythm.js?v=5';
+import {createInstruments} from './instruments.js?v=5';
 import {PunchLog,dayKey,prefix} from './records.js?v=4';
 import {createLogView} from './log-view.js?v=4';
 import {createCollection} from './collection.js';
@@ -52,12 +54,13 @@ function midnight(){
 }
 midnight();
 
-const band=new Band(createBandView($('band'),$('notice'),reduced),storage.get('sound')!=='off');
+const band=new Band(createBandView($('band'),$('notice'),reduced),storage.get('sound')!=='off',readMix(storage.get('mix')));
 const party=makeParty($('party'),$('today'),reduced);
 const collection=createCollection(log,storage,band,()=>{
   // Changing targets cannot carry contact or a swing across from the last one.
   x=v=0;waiting=false;lastHit=started=-Infinity;wake();
 });
+const instruments=createInstruments(band,storage,collection);
 function showSound(){
   sound.setAttribute('aria-pressed',String(band.enabled));
   sound.title=band.enabled?'音楽と効果音をオフにする':'音楽と効果音をオンにする';
@@ -66,7 +69,7 @@ function showSound(){
 showSound();
 // After a pointer action, Space should punch again. Keep keyboard focus
 // on the control when the player used Tab and Space to operate it.
-for(const button of document.querySelectorAll('.tools button')){
+for(const button of document.querySelectorAll('.tools button, #band')){
   button.addEventListener('click',e=>{if(e.detail>0)button.blur()});
 }
 sound.addEventListener('click',()=>{
@@ -85,6 +88,10 @@ mode.addEventListener('click',()=>{
   $('notice').parentElement.classList.remove('joining');
   wake();
 });
+$('band').addEventListener('click',()=>{
+  party.stop();instruments.open();wake();
+});
+instruments.dialog.addEventListener('close',()=>{checkDay();wake()});
 $('bags').addEventListener('click',()=>{
   party.stop();refreshCount();collection.open();wake();
 });
@@ -95,7 +102,7 @@ $('history').addEventListener('click',()=>{
 });
 dialog.addEventListener('close',()=>{refreshCount();wake()});
 function isControl(target){
-  return closet.open||dialog.open||!!target.closest?.('.tools,button:not(#punch),input,summary');
+  return closet.open||dialog.open||instruments.dialog.open||!!target.closest?.('.tools,button:not(#punch),input,summary');
 }
 // Some touch browsers permit the audio context to run only on release.
 function resumeIfNeeded(e){
@@ -169,7 +176,7 @@ game.addEventListener('pointerdown',event=>{
   if(event.button!==0||isControl(event.target))return;
   punch();
 });
-$('punch').addEventListener('click',e=>{if(e.detail===0&&!dialog.open&&!closet.open)punch()});
+$('punch').addEventListener('click',e=>{if(e.detail===0&&!isControl(e.target))punch()});
 window.addEventListener('keydown',e=>{
   if(e.code!=='Space'||isControl(e.target)||e.ctrlKey||e.metaKey||e.altKey)return;
   e.preventDefault();
@@ -179,7 +186,15 @@ window.addEventListener('storage',e=>{
   if(e.key==='posu.v1.day'||e.key?.startsWith(prefix)){
     log.sync(e.key,e.newValue);refreshCount();records.refresh();
   }
-  if(e.key==='posu.v1.sound'){band.enabled=storage.get('sound')!=='off';if(!band.enabled)band.sampler.stop();showSound();collection.refresh()}
+  if(e.key==='posu.v1.sound'){
+    band.enabled=storage.get('sound')!=='off';
+    if(!band.enabled)band.sampler.stop();
+    showSound();collection.refresh();instruments.refresh();
+  }
+  if(e.key==='posu.v1.mix'){
+    band.setMix(readMix(storage.get('mix')));
+    wake();
+  }
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){

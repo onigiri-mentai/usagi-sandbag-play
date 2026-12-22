@@ -1,11 +1,21 @@
 // A call is played in real time. Only the spaces between the player's notes
 // set the timing of the reply. The day total never affects band membership.
 export const players = [
-  {name:'木琴', at:1}, {name:'ドラム', at:4}, {name:'ベース', at:12},
-  {name:'ギター', at:24}, {name:'エレピ', at:48}
+  {id:'wood',name:'木琴',at:1}, {id:'drums',name:'ドラム',at:4},
+  {id:'bass',name:'ベース',at:12}, {id:'guitar',name:'ギター',at:24},
+  {id:'keys',name:'キーボード',at:48}
 ];
 export const bandSize = taps => players.filter(p=>p.at<=taps).length;
 export const isHundred = count => count>0 && count%100===0;
+
+// An empty selection is the original, gradual arrangement. Save stable
+// identifiers instead of positions so new instruments can be added later.
+export function readMix(raw){
+  let saved;
+  try{saved=JSON.parse(raw)}catch{/* A damaged preference falls back to auto. */}
+  const ids=Array.isArray(saved)?saved:[];
+  return players.map(p=>p.id).filter(id=>ids.includes(id));
+}
 
 // C6/9, Am7, Fmaj9 and G6. Common tones keep the echoes friendly even
 // when the player cuts in before the chord has finished ringing.
@@ -25,12 +35,50 @@ function strum(out,part,voice,at,tones,gain){
   tones.forEach((m,i)=>out.push(note(part,voice,at+7*i,m,gain)));
 }
 
+// Every chosen player can lead a call AND answer it, even a single tap.
+// Thin out the voicing, rather than dropping beats, during fast rolls.
+function playMix(out,parts,chord,i,at,{fast,reply=false,resolve=false}){
+  // Leave the attack of the bag in front of the band on every live hit.
+  const gain=(fast ? .72 : 1)*(parts.length>=3 ? .79 : 1)*(reply ? 1 : .83);
+  const tune=chord.tune[resolve?7:(i+(reply?2:0))%8];
+  for(const id of parts){
+    switch(id){
+      case 'wood':
+        out.push(note(0,'wood',at,tune,.85*gain));
+        break;
+      case 'drums': {
+        const snare=Boolean(i%2)!==reply;
+        out.push(note(1,snare?'snare':'kick',at,60,(snare?1.12:.88)*gain));
+        out.push(note(1,'hat',at,60+i%2,.7*gain));
+        break;
+      }
+      case 'bass':
+        out.push(note(2,'bass',at,chord.root+(resolve?12:[0,7,12,7][i%4]),gain));
+        break;
+      case 'guitar': {
+        const up=Boolean(i%2)!==reply;
+        const chordNotes=up?chord.chop.slice().reverse():chord.chop;
+        strum(out,3,'guitar',at,fast?chordNotes.slice(0,2):chordNotes,1.08*gain);
+        break;
+      }
+      case 'keys': {
+        // Give the electric piano the melody when there's no xylophone.
+        const lead=parts.includes('wood')?chord.keys[i%3]:tune;
+        out.push(note(4,'keys',at,lead,1.15*gain));
+        if(!fast&&i%2===0&&lead!==chord.keys[1])out.push(note(4,'keys',at,chord.keys[1],.78*gain));
+        break;
+      }
+    }
+  }
+}
+
 // Times are milliseconds relative to the most recent tap. Pulse estimation
 // only steers the backing players. It never quantizes the call or its echo.
 export class Rhythm {
-  constructor(){
+  constructor(parts=[]){
     this.taps=0;
     this.bar=-1;
+    this.parts=parts;
     this.clearPhrase();
   }
   clearPhrase(){
@@ -40,7 +88,6 @@ export class Rhythm {
   }
   tap(time,dayTotal,voice='punch'){
     this.taps++;
-    const n=bandSize(this.taps);
     if(time>=this.due)this.clearPhrase();
     const i=this.index++;
     if(i%8===0)this.bar=(this.bar+1)%harmony.length;
@@ -54,12 +101,22 @@ export class Rhythm {
     const pause=gaps.length?Math.min(920,Math.max(2,Math.ceil(450/pulse))*pulse):630;
     this.due=time+pause;
 
+    const {parts}=this;
+    const live=[note(-1,voice,0,60+(i%2)*1.7,gap<75?.6:1)];
+    const reply=[];
+    if(parts.length){
+      playMix(live,parts,chord,i,0,{fast:gap<150});
+      this.times.forEach((t,j)=>{
+        playMix(reply,parts,chord,j,t-this.times[0],{fast:pace<150,reply:true,resolve:j===this.times.length-1});
+      });
+      return {n:parts.length,joined:-1,live,reply,pause,celebrate:isHundred(dayTotal)};
+    }
     // Let very fast rolls keep the small percussion while the rhythm
     // section moves to half time and leaves space between accents.
+    const n=bandSize(this.taps);
     const stride=pace<78?3:pace<150?2:1;
     const beat=Math.floor(i/stride);
     const step=pulse*stride;
-    const live=[note(-1,voice,0,60+(i%2)*1.7,gap<75?.6:1)];
     if(i%stride===0){
       if(n>=2){
         live.push(note(1,'hat',0,beat%2?60:61,.65));
@@ -82,7 +139,6 @@ export class Rhythm {
     if(joined===4&&!live.some(e=>e.part===4))strum(live,4,'keys',0,chord.keys,.8);
     if(joined===1&&!live.some(e=>e.part===1))live.push(note(1,'snare',0,60,.8));
 
-    const reply=[];
     this.times.forEach((t,j)=>{
       const at=t-this.times[0];
       const last=j===this.times.length-1;

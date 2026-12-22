@@ -85,13 +85,24 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
 }
 @media (prefers-reduced-motion:reduce){#game.pressed #punch{transform:none;filter:brightness(.94)}}
 
-/* The five instruments sit just below the scene, in the same pixel scale. */
+/* The band itself opens the picker. Keep the same touch area in solo play. */
 #band{
-  --tile:clamp(27px,min(10vw,4.7dvh),47px);
+  --tile:clamp(26px,min(9.3vw,4.6dvh),45px);
   display:flex;justify-content:center;align-items:center;flex:none;
-  gap:clamp(9px,min(3.3vw,1.9dvh),22px);
+  gap:clamp(10px,3.25vw,17px);min-height:46px;padding:4px 14px;
+  background:#fff3d4;border:2px solid #edcc8a;border-radius:13px;
+  box-shadow:0 3px #edcc8a;
 }
+.lineup,.band-edit{display:flex;align-items:center}
+.lineup{gap:clamp(7px,min(2.6vw,1.65dvh),18px)}
+.band-edit{
+  border-left:2px dotted #d8a560;padding-left:12px;font-size:14px;
+  gap:6px;font-weight:850;white-space:nowrap;line-height:1.5
+}
+#band:active{transform:translateY(2px);box-shadow:0 1px #edcc8a}
+@media(hover:hover){#band:hover{background:#ffedc0}}
 #band canvas{height:var(--tile);width:var(--tile);filter:sepia(1) saturate(.82);opacity:.24;transition:filter .16s,opacity .16s}
+#band canvas[hidden]{display:none}
 #band canvas.here{opacity:1;filter:none}
 #notice,.silent,.muted .tip,.joining .tip,.joining .silent{display:none}
 .muted .hint:not(.joining) .silent,.joining #notice{display:inline}
@@ -110,9 +121,16 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
   .tally h2.yay{transform:translateY(-3px)}
 }
 @media (orientation:landscape) and (max-height:565px){
-  #band{grid-area:2 / 2 / 3 / 3;--tile:clamp(22px,3.9vw,36px);gap:1.2vw}
+  #band{grid-area:2 / 2 / 3 / 3;--tile:min(3.9vw,8.4dvh,36px);gap:1vw;padding:3px 1.2vw}
+  .lineup{gap:.96vw}
+  .band-edit{padding-left:1.15vw;font-size:13px;gap:4px}
   .hint{display:none}
   .tally h2.yay{transform:translateY(-3px)}
+}
+@media (orientation:landscape) and (max-width:540px){
+  #band{min-height:39px}
+  .band-edit{font-size:12px}
+  .band-edit svg{display:none}
 }
 @media (prefers-reduced-motion:reduce){#band canvas{transition:none}}
 
@@ -178,7 +196,7 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
 @media (prefers-reduced-motion:reduce){.track::after{transition:none}}
 
 /* Daily record book. Keep the chart and its touch target in the same box. */
-#records,#collection{
+#records,#collection,#instruments{
   border:3px solid var(--ink);border-radius:15px;background:var(--paper);
   color:var(--ink);padding:0;width:min(462px,calc(100vw - 28px));max-width:none;
   max-height:calc(var(--height) - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -186,13 +204,13 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
   font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;
   -webkit-tap-highlight-color:transparent;
 }
-#records::backdrop,#collection::backdrop{background:rgb(63 35 14 / 32%)}
+#records::backdrop,#collection::backdrop,#instruments::backdrop{background:rgb(63 35 14 / 32%)}
 .sheet{padding:10px clamp(13px,4.75vw,24px) 4px}
 .sheet-title,.sheet-title h2,.periods,.ranges,.backup-actions,#point-value{display:flex;align-items:center}
 .sheet-title,.periods,#point-value{justify-content:space-between}
 .sheet-title h2{font-size:19px;letter-spacing:.045em;gap:7px;font-weight:900}
-#dismiss,#close-bags{width:44px;height:44px;margin-right:-10px}
-#records button:focus-visible,#collection button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visible){outline:3px solid #17705a;outline-offset:1px}
+#dismiss,#close-bags,#close-mix{width:44px;height:44px;margin-right:-10px}
+dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visible){outline:3px solid #17705a;outline-offset:1px}
 #records button:disabled{opacity:.38;cursor:default}
 .ranges,.backup-actions{gap:9px;margin-top:10px}
 .ranges button,.backup-actions button{
@@ -330,7 +348,7 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
 #next-bag{font-size:13px;color:#8b4458}
 .meter{margin-top:7px;height:13px;border:2px solid var(--ink);background:#fff1d4;border-radius:4px;overflow:hidden}
 #progress-fill{height:100%;background:#ff91aa;box-shadow:inset 0 -3px #ef6b91}
-#bag-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2.5vw,13px)}
+#bag-list,#mix-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2.5vw,13px)}
 .bag-card{
   display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;
   font-weight:800;line-height:1.45;isolation:isolate;
@@ -365,12 +383,12 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
   color:white;font:900 12px/1.1 ui-monospace,monospace
 }
 #try-hint{font-size:13px;font-weight:650;color:#745038;text-align:center;margin:16px 0 12px}
-#apply-bag{width:100%;height:53px;font-size:17px;font-weight:900;letter-spacing:.045em;padding-bottom:4px}
-#apply-bag::after{background:#ff9fb4;box-shadow:inset 0 -6px #e16483}
-#apply-bag:active::after{box-shadow:none}
+#apply-bag,.mix-actions button{width:100%;height:53px;font-size:17px;font-weight:900;letter-spacing:.045em;padding-bottom:4px}
+#apply-bag::after,#apply-mix::after{background:#ff9fb4;box-shadow:inset 0 -6px #e16483}
+#apply-bag:active::after,.mix-actions button:active::after{box-shadow:none}
 @media(hover:hover){
   #bags:hover::after,.bag-card:not(:disabled):not([aria-pressed=true]):hover{background:#ffe29b}
-  #apply-bag:hover::after{background:#ffb0c1}
+  #apply-bag:hover::after,#apply-mix:hover::after{background:#ffb0c1}
 }
 @media (max-height:650px),(max-width:354px){
   .album{padding:4px 10px 12px}
@@ -408,4 +426,48 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
   .gear{gap:13px;padding:0}
   #mode{font-size:14px;gap:5px}
   #bags{padding-inline:9px}
+}
+
+/* Instrument choices reuse the bag album's check marks and pixel buttons. */
+.studio{padding:10px clamp(12px,4.2vw,22px) 20px}
+#mix-tip,#mix-note{color:#78513a;font-size:14px;text-align:center;line-height:1.6}
+#mix-tip{margin:5px 0 16px}
+#mix-note{margin:16px 0 13px;color:#9e3358;font-weight:800}
+#mix-list .bag-card{padding:15px 0 12px;gap:6px}
+#mix-list :is(canvas,svg){width:clamp(42px,14vw,60px);height:auto;margin:0}
+#mix-list strong{font-size:clamp(13px,3.65vw,16px)}
+.mix-actions{display:grid;grid-template-columns:1fr 1.66fr;gap:12px}
+#mix-listen{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
+#mix-listen:disabled{opacity:.5;cursor:default}
+@media(max-width:359px),(max-height:580px){
+  .studio{padding:4px 10px 13px}
+  #mix-tip,#mix-note{font-size:13px;margin:5px 0 10px}
+  #mix-list .bag-card{padding:11px 0 9px;gap:3px}
+  #mix-list :is(canvas,svg){width:40px}
+  .mix-actions button{font-size:16px;height:47px}
+}
+@media(orientation:landscape) and (max-height:580px) and (min-width:540px){
+  #instruments{
+    width:min(710px,calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height:calc(var(--height) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+  }
+  .studio{
+    display:grid;grid-template-columns:1.38fr 1fr;align-items:center;
+    grid-template-areas:"title title" "list tip" "list note" "list actions";
+    column-gap:clamp(10px,2vw,20px);padding:2px 14px 13px
+  }
+  #mix-list{grid-area:list;gap:7px}
+  #mix-list .bag-card{padding:7px 0 8px}
+  #mix-list strong{font-size:14px}
+  #mix-list :is(canvas,svg){width:clamp(32px,13.5dvh,54px)}
+  #mix-tip{grid-area:tip;margin:0}
+  #mix-note{grid-area:note;margin:0}
+  .mix-actions{grid-area:actions;gap:8px}
+  .mix-actions button,#mix-listen{font-size:15px;gap:4px}
+}
+@media(max-height:410px) and (max-width:539px){
+  #instruments{max-height:calc(var(--height) - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #mix-list :is(canvas,svg){width:32px}
+  #mix-list .bag-card{padding:6px 0 7px}
+  #mix-tip,#mix-note{margin:2px 0 6px}
 }
