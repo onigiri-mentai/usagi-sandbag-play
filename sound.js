@@ -1,3 +1,4 @@
+import {registerBagSounds} from './bag-sounds.js?v=6';
 // Small procedural one-shots. Render each timbre once and let the audio
 // clock transpose and schedule it, independently of the animation clock.
 export const RATE=32000;
@@ -119,6 +120,7 @@ export function makeSounds(){
     }
     return .24*env(t,.002,.027)*bend(340,130,.017,t)+sizzle+crackle;
   });
+  registerBagSounds(bank,RATE);
   return bank;
 }
 export const sounds=makeSounds();
@@ -136,11 +138,7 @@ export class Sampler {
         const bus=this.bus=ctx.createDynamicsCompressor();
         bus.threshold.value=-9;bus.knee.value=5;bus.ratio.value=6;
         bus.attack.value=.003;bus.release.value=.12;bus.connect(ctx.destination);
-        for(const [key,{data}] of Object.entries(sounds)){
-          const buf=ctx.createBuffer(1,data.length,RATE);
-          buf.getChannelData(0).set(data);
-          this.buffers[key]=buf;
-        }
+        this.buffers={};
       }
       if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
     }catch{this.ctx=null}
@@ -152,6 +150,12 @@ export class Sampler {
     for(const event of events){
       const {voice,pitch,at,gain}=event;
       const source=ctx.createBufferSource();
+      if(!this.buffers[voice]){
+        const data=sounds[voice].data;
+        const buf=ctx.createBuffer(1,data.length,RATE);
+        buf.getChannelData(0).set(data);
+        this.buffers[voice]=buf;
+      }
       source.buffer=this.buffers[voice];
       source.playbackRate.value=2**((pitch-sounds[voice].root)/12);
       const level=ctx.createGain();

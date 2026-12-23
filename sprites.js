@@ -1,5 +1,5 @@
-import {bags,paintBag,pivot,DENT} from './bags.js';
-export {BAG_X,DENT} from './bags.js';
+import {bags,paintBag,pivot,DENT} from './bags.js?v=6';
+export {BAG_X,DENT} from './bags.js?v=6';
 // One world unit is one outline pixel. Half-pixels are used for eyes and idle motion.
 // Poses are assembled from separate game sprites so a punch never scales the face.
 export const palette = {
@@ -159,6 +159,13 @@ export function makeScene(canvas) {
     const y=9+extension, c=cx+shift(y);
     block(c-2,y,4,3.5,X,1);
     box(c-1.5,y+.5,3,2.5);box(c-1,y+1,2,1.5,'#fffbf1');
+    if(target.mount!==undefined){
+      // A centred cord keeps tapered tops, leaves and handles attached.
+      for(let row=y+2.5;row<=target.mount;row++){
+        box(cx+shift(row)-.75,row,1.5,1.5);
+      }
+      return;
+    }
     const narrow=target.id==='soda'||target.id==='melon';
     for(let i=0;i<5;i++){
       const dx=snap(i*(narrow?.5:1));

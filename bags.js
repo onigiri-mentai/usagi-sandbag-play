@@ -1,3 +1,4 @@
+import {tiles,extraInks} from './bag-art.js?v=6';
 // Each sprite row is a single world pixel. The centre of the hanger is
 // shared, but the strap length and the punch contact edge depend on the shape.
 const tofu=[
@@ -124,6 +125,7 @@ const egg=[
 ];
 
 const colors={
+  ...extraInks,
   x:'#521d0d',w:'#fffef9',s:'#f5ecd5',t:'#e4d9c4',b:'#cfb89d',
   g:'#67cf87',l:'#b7ee7d',d:'#288867',m:'#defab6',y:'#ffdb5a',
   o:'#f9a42c',a:'#a24623',h:'#ffb269',p:'#ff797f',r:'#dc464c',
@@ -131,7 +133,7 @@ const colors={
 };
 // Unlock thresholds apply to the sum across days in either mode.
 // 'top' is the top sprite row within the existing 54 × 49 scene.
-export const bags=[
+const originals=[
   {id:'mint',name:'いつもの',sound:'ぽすっ',voice:'punch',at:0,top:15,links:0},
   {id:'tofu',name:'おとうふ',sound:'ぷるんっ',voice:'tofu',at:30,top:18,links:2,rows:tofu,
     inks:{r:'#b96d3d'},wobble:1},
@@ -143,6 +145,79 @@ export const bags=[
   {id:'egg',name:'目玉焼き',sound:'じゅわっ',voice:'egg',at:1500,top:21,links:2,rows:egg,
     inks:{b:'#efb454',o:'#f59917',y:'#ffcb34',s:'#ffe7b8'},wobble:.55}
 ];
+// Permanent unlocks only. IDs and thresholds are explicit so reorganising the
+// album never changes a saved selection or takes a previously earned bag away.
+function item(at,id,name,sound,wobble=0){
+  const rows=tiles[id];
+  const top=({banana:17,balloon:19})[id]??Math.round(30.5-rows.length/2);
+  const mount=top+rows.findIndex(row=>row[9]!=='.');
+  const links=Math.floor((mount-13)/3.5);
+  return {at,id,name,sound,voice:id,rows,top,mount,links,wobble};
+}
+export const shelves=[
+  {name:'はじまり',items:originals},
+  {name:'朝ごはん',items:[
+    item(1750,'rice','おにぎり','むぎゅっ',.55),
+    item(2000,'bread','食パン','ふかっ',.7),
+    item(2250,'milk','牛乳','ちゃぷん',.3),
+    item(2500,'cheese','チーズ','むにっ',.42),
+    item(2750,'sausage','ソーセージ','ぱきゅっ',.55),
+    item(3000,'yogurt','ヨーグルト','とぷん',.66)
+  ]},
+  {name:'くだもの',items:[
+    item(3250,'apple','りんご','しゃりっ'),
+    item(3500,'orange','みかん','ぷしゅっ',.35),
+    item(3750,'berry','いちご','ぷちゅっ',.6),
+    item(4000,'banana','バナナ','ぺちっ',.45),
+    item(4250,'grapes','ぶどう','ぷちぷち',.7),
+    item(4500,'lemon','レモン','きゅっ',.4)
+  ]},
+  {name:'やさい',items:[
+    item(4750,'carrot','にんじん','こりっ'),
+    item(5000,'tomato','トマト','ぶちゅっ',.85),
+    item(5250,'eggplant','なす','ぱふっ',.5),
+    item(5500,'corn','とうもろこし','つぶつぶ'),
+    item(5750,'pepper','ピーマン','ぱこっ'),
+    item(6000,'daikon','だいこん','ざくっ')
+  ]},
+  {name:'おやつ',items:[
+    item(6250,'cracker','せんべい','ばりっ'),
+    item(6500,'cookie','クッキー','さくっ'),
+    item(6750,'choco','板チョコ','ぱきっ'),
+    item(7000,'candy','キャンディ','ころん'),
+    item(7250,'chips','ポテチ','がさっ',.55),
+    item(7500,'popcorn','ポップコーン','ぽぽんっ',.6)
+  ]},
+  {name:'キッチン',items:[
+    item(7750,'pot','おなべ','ごぉん'),
+    item(8000,'mug','マグカップ','ちんっ'),
+    item(8250,'pan','フライパン','かぁん'),
+    item(8500,'sponge','スポンジ','しゅわっ',.95),
+    item(8750,'kettle','やかん','ぴゅいっ'),
+    item(9000,'liquid','食器用洗剤','ぽこっ',.42)
+  ]},
+  {name:'くらし',items:[
+    item(9250,'pillow','まくら','ぼふっ',.95),
+    item(9500,'tissue','ティッシュ','かさっ',.4),
+    item(9750,'soap','せっけん','つるん',.55),
+    item(10000,'bucket','バケツ','ぼこん'),
+    item(10250,'clock','目覚まし','りりんっ'),
+    item(10500,'slippers','スリッパ','ぱたぱた',.5)
+  ]},
+  {name:'文房具',items:[
+    item(10750,'pencil','えんぴつ','こつん'),
+    item(11000,'eraser','消しゴム','きゅむっ',.5),
+    item(11250,'notebook','ノート','ぱさっ'),
+    item(11500,'glue','のり','すぽん'),
+    item(11750,'ruler','定規','びよよん',.62),
+    item(12000,'paint','絵の具','にゅるっ',.74)
+  ]},
+  {name:'おもちゃ',items:[
+    item(12250,'balloon','ふうせん','ぽよん',1.15),
+    item(12500,'beach','ビーチボール','ぽーん',.95)
+  ]}
+];
+export const bags=shelves.flatMap(shelf=>shelf.items).sort((a,b)=>a.at-b.at);
 export const earned=total=>bags.filter(b=>total>=b.at);
 export const bagFor=(id,total)=>bags.find(b=>id===b.id&&total>=b.at)??bags[0];
 export const nextBag=total=>bags.find(b=>total<b.at);
@@ -157,7 +232,7 @@ for(const bag of bags){
   if(!bag.rows)continue;
   const inks={...colors,...bag.inks};
   const half=bag.rows[0].length/2;
-  artwork.set(bag,bag.rows.map(row=>{
+  artwork.set(bag.id,bag.rows.map(row=>{
     const runs=[];
     for(let i=0;i<row.length;){
       const k=row[i];let j=i+1;
@@ -199,7 +274,7 @@ export function paintBag(ctx,bag,swing=0,touch=0,age=Infinity){
   }
   // Soft toppings have a short, damped rebound after the glove withdraws.
   // Keep their top attachment anchored. The contact dent stays one cell.
-  const shape=artwork.get(bag);
+  const shape=artwork.get(bag.id);
   const t=age-73;
   const wobble=bag.wobble&&t>0&&t<480?bag.wobble*Math.exp(-t/183)*Math.sin(t*(bag.id==='pudding'?.041:.057)):0;
   let contact;

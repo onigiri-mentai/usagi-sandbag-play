@@ -1,5 +1,5 @@
 import {players,Rhythm,bandSize,flourish,isHundred} from './rhythm.js?v=5';
-import {Sampler} from './sound.js?v=5';
+import {Sampler} from './sound.js?v=6';
 
 // 18x18 instrument sprites. The silhouettes stay in sight while players join.
 const art=[

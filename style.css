@@ -342,10 +342,10 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
 #collection{width:min(464px,calc(100vw - 24px));font-weight:750}
 .album{padding:10px clamp(12px,4.2vw,22px) 19px}
 #close-bags{margin-right:-9px}
-.goals{margin:9px 0 18px}
-.target-count{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.goals{margin:5px 0 0}
+.target-count{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .target-count strong{font-size:22px;font-weight:900}
-#next-bag{font-size:13px;color:#8b4458}
+#next-bag{font-size:13px;color:#8b4458;white-space:nowrap}
 .meter{margin-top:7px;height:13px;border:2px solid var(--ink);background:#fff1d4;border-radius:4px;overflow:hidden}
 #progress-fill{height:100%;background:#ff91aa;box-shadow:inset 0 -3px #ef6b91}
 #bag-list,#mix-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2.5vw,13px)}
@@ -372,14 +372,14 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
   opacity:1;cursor:default;background:#f6efdf;border-color:#ddccb4;
   box-shadow:inset 0 -3px #e9deca;color:#7d604c
 }
-.bag-card:disabled canvas{opacity:.69;filter:saturate(.65)}
-.bag-card:disabled span{display:flex;align-items:center;gap:5px;color:#7d604c}
+.bag-card:disabled canvas{opacity:.82;filter:saturate(.8)}
+.bag-card:disabled span{display:flex;align-items:center;gap:3px;color:#7d604c;letter-spacing:-.025em}
 .bag-card:disabled span::before{
   content:"";width:10px;height:12px;background:currentColor;
   clip-path:polygon(0 33%,17% 33%,17% 10%,32% 10%,32% 0,68% 0,68% 10%,83% 10%,83% 33%,66% 33%,66% 17%,34% 17%,34% 33%,100% 33%,100% 100%,0 100%)
 }
 .bag-card b{
-  position:absolute;right:-3px;top:-5px;padding:3px 5px;border-radius:4px;background:#b83d60;
+  position:absolute;right:0;top:-5px;padding:3px 5px;border-radius:4px;background:#b83d60;
   color:white;font:900 12px/1.1 ui-monospace,monospace
 }
 #try-hint{font-size:13px;font-weight:650;color:#745038;text-align:center;margin:16px 0 12px}
@@ -392,7 +392,7 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
 }
 @media (max-height:650px),(max-width:354px){
   .album{padding:4px 10px 12px}
-  .goals{margin:1px 0 12px}
+  .goals{margin:0}
   .target-count strong{font-size:18px}
   #next-bag{font-size:12px}
   .bag-card{padding:8px 0 10px}
@@ -409,7 +409,7 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
   }
   .album{
     display:grid;align-items:center;grid-template-columns:1.3fr 1fr;
-    grid-template-areas:"title title" "list goal" "list hint" "list choose";
+    grid-template-areas:"title title" "list goal" "list nav" "list hint" "list choose";
     gap:0 clamp(10px,2vw,25px);padding:3px 15px 12px
   }
   .album .sheet-title{grid-area:title}
@@ -419,7 +419,6 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
   #apply-bag{grid-area:choose}
   .bag-card{padding:6px 1px 8px}
   .bag-card canvas{width:clamp(38px,14vh,63px)}
-  .target-count{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){#prize:not([hidden]){animation:none}}
 @media(orientation:portrait) and (max-width:350px){
@@ -470,4 +469,57 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
   #mix-list :is(canvas,svg){width:32px}
   #mix-list .bag-card{padding:6px 0 7px}
   #mix-tip,#mix-note{margin:2px 0 6px}
+}
+
+/* Only one shelf is drawn at a time, so the play button stays in reach. */
+#bag-total{
+  margin-left:auto;margin-right:12px;background:#ffedb8;border-radius:7px;
+  padding:4px 9px;white-space:nowrap;font-size:14px;font-weight:850
+}
+.shelf-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  margin:7px 0 12px;
+}
+.shelf-nav button{
+  min-width:52px;min-height:44px;color:#923350;font-size:15px;font-weight:800
+}
+.shelf-nav button:disabled{opacity:.38;cursor:default}
+.shelf-choice{position:relative;flex:0 1 196px;min-width:0}
+.shelf-choice::after{
+  content:"";position:absolute;right:12px;top:calc(50% - 3px);width:12px;height:8px;
+  background:var(--ink);pointer-events:none;
+  clip-path:polygon(0 0,100% 0,100% 33%,78% 33%,78% 66%,60% 66%,60% 100%,40% 100%,40% 66%,22% 66%,22% 33%,0 33%)
+}
+#shelf{
+  display:block;appearance:none;-webkit-appearance:none;cursor:pointer;
+  width:100%;height:44px;border:2px solid #edcc8a;background:#fff3d4;
+  border-radius:10px;padding:0 24px 0 6px;text-align:center;text-align-last:center;
+  font:inherit;font-size:16px;color:var(--ink);font-weight:800
+}
+#shelf:focus-visible{outline:3px solid #17705a;outline-offset:1px}
+#bag-list{touch-action:pan-y;grid-auto-rows:1fr}
+#bag-list .bag-card strong{font-size:clamp(13px,3.85vw,15px);white-space:nowrap}
+#bag-list:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:370px){
+  #bag-total{font-size:13px;margin-right:3px;padding:4px 6px}
+  #bag-list{gap:6px}
+  .shelf-nav{gap:1px}
+  .shelf-nav button{min-width:46px;font-size:14px}
+}
+@media(max-height:650px){
+  .shelf-nav{margin:4px 0 8px}
+}
+@media(max-height:550px) and (max-width:539px){
+  .album{padding-block:2px 8px}
+  #bag-list .bag-card{padding-block:5px 7px}
+  #try-hint{margin:6px 0}
+  .shelf-nav{margin:1px 0 7px}
+}
+@media(orientation:landscape) and (max-height:580px) and (min-width:540px){
+  .shelf-nav{grid-area:nav;margin:5px 0;gap:1px}
+  .shelf-nav button{min-width:41px;font-size:14px}
+  #shelf{font-size:14px;padding-right:18px}
+  .shelf-choice::after{right:6px;width:10px}
+  #bag-list .bag-card strong{font-size:clamp(13px,2.2vw,15px)}
+  #try-hint{margin:3px 0 9px}
 }

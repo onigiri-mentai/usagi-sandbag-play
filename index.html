@@ -7,8 +7,8 @@
 <meta name="description" content="タップでうさぎがパンチ。演奏モードでリズム遊びもできるよ。">
 <title>うさぎサンドバッグ（仮）</title>
 <link rel="icon" href="./glove.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=5">
-<script type="module" src="./game.js?v=5"></script>
+<link rel="stylesheet" href="./style.css?v=6">
+<script type="module" src="./game.js?v=6"></script>
 </head>
 <body>
 <main id="game">
@@ -126,6 +126,7 @@
   <section class="album">
     <div class="sheet-title">
       <h2 id="bag-title"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 22 22" shape-rendering="crispEdges"><use href="#gift"/></svg>バッグをえらぶ</h2>
+      <span id="bag-total"></span>
       <button type="button" id="close-bags" aria-label="閉じる" autofocus>
         <svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
           <path id="close-icon" d="M1 1H5V3H7V5H9V3H11V1H15V5H13V7H11V9H13V11H15V15H11V13H9V11H7V13H5V15H1V11H3V9H5V7H3V5H1Z"/>
@@ -136,6 +137,13 @@
       <div class="target-count"><span>累計 <strong id="lifetime">0</strong> 発</span><span id="next-bag"></span></div>
       <div class="meter" aria-hidden="true"><div id="progress-fill"></div></div>
     </section>
+    <div class="shelf-nav" role="group" aria-label="バッグのページ">
+      <button type="button" id="prev-shelf" aria-label="前のページ">前へ</button>
+      <div class="shelf-choice">
+        <select id="shelf" aria-label="バッグの種類を選ぶ"></select>
+      </div>
+      <button type="button" id="next-shelf" aria-label="次のページ">次へ</button>
+    </div>
     <div id="bag-list" role="group" aria-label="サンドバッグの種類"></div>
     <p id="try-hint"></p>
     <button id="apply-bag" class="pixel-button" type="button"></button>

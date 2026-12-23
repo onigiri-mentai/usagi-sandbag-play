@@ -1,11 +1,11 @@
-import {Band,createBandView} from './band.js?v=5';
+import {Band,createBandView} from './band.js?v=6';
 import {readMix} from './rhythm.js?v=5';
-import {createInstruments} from './instruments.js?v=5';
+import {createInstruments} from './instruments.js?v=6';
 import {PunchLog,dayKey,prefix} from './records.js?v=4';
 import {createLogView} from './log-view.js?v=4';
-import {createCollection} from './collection.js';
+import {createCollection} from './collection.js?v=6';
 import {makeParty} from './party.js';
-import {makeScene,SHOT_TIME} from './sprites.js?v=4';
+import {makeScene,SHOT_TIME} from './sprites.js?v=6';
 import {kana, number} from './type.js';
 
 const $=id=>document.getElementById(id);
