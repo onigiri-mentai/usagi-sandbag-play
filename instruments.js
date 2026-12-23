@@ -1,5 +1,5 @@
 import {players} from './rhythm.js?v=5';
-import {instrumentIcon} from './band.js?v=6';
+import {instrumentIcon} from './band.js?v=8';
 
 export function createInstruments(band,storage,collection){
   const $=id=>document.getElementById(id);

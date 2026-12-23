@@ -1,4 +1,4 @@
-import {dayKey,shiftDay} from './records.js?v=7';
+import {dayKey,shiftDay} from './records.js?v=8';
 
 const fmt=n=>n.toLocaleString('ja-JP');
 const parts=day=>day.split('-').map(Number);
@@ -79,7 +79,7 @@ export function createLogView(log,refreshCount){
     scaleButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.days===size)));
     $('chart-tip').textContent=points.filter(p=>p.count!==null).length<=1?
       '2日分の記録がたまると、点が線でつながるよ。':'グラフをなぞると、その日の回数がわかるよ。';
-    $('storage-note').textContent=log.persistent?'日ごとの合計とバッグ別の回数をこのブラウザに保存します。':'このブラウザでは保存できません。閉じる前にCSVを保存してね。';
+    $('storage-note').textContent=log.persistent&&!log.rewards.failed?'日ごとの合計、バッグ別の回数、獲得したバッグをこのブラウザに保存します。':'このブラウザでは保存できません。閉じる前にCSVを保存してね。';
     $('export').disabled=log.counts.size===0;
     $('all-days').textContent=points.map(p=>stamp(p.date,true)+' '+(p.count===null?'記録なし':unit(p.count))).join('、');
     chart();
@@ -117,9 +117,11 @@ export function createLogView(log,refreshCount){
     const msg=$('file-message');
     try{
       if(file.size>1024*1024)throw new Error();
+      const before=log.rewards.ids.length;
       const updates=log.restore(await file.text());
       refreshCount();view(dayKey());
-      msg.textContent=updates?updates+'日分の記録を反映したよ。':'新しい記録はありません。';
+      msg.textContent=updates?updates+'日分の記録を反映したよ。':
+        log.rewards.ids.length>before?'獲得したバッグを反映したよ。':'新しい記録はありません。';
     }catch{msg.textContent='このゲームで保存したCSVを選んでね。'}
   };
   return {open,refresh:()=>{if(modal.open)render()},today:()=>{if(modal.open)view(dayKey())}};

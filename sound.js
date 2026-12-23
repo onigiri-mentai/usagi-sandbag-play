@@ -127,23 +127,54 @@ export const sounds=makeSounds();
 
 export class Sampler {
   constructor(){this.active=new Set();this.buffers={}}
+  release(){
+    const ctx=this.ctx;
+    this.ctx=null;
+    this.buffers={};
+    this.clock=null;
+    this.active.clear();
+    try{this.bus?.disconnect()}catch{}
+    this.bus=null;
+    // Closing is best-effort: an interrupted iOS audio device may be gone.
+    try{if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})}catch{}
+  }
+  resume(){
+    // Keep the first hit queued on the same context until touchend grants
+    // playback. A release never starts another sound or creates a context.
+    const ctx=this.ctx;
+    if(!ctx||ctx.state==='running'||ctx.state==='closed')return;
+    try{ctx.resume().catch(()=>{})}catch{this.release()}
+  }
   // iOS requires the first context creation / resume to occur in a gesture.
   unlock(){
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
     try{
-      if(!this.ctx||this.ctx.state==='closed'){
+      // An audio interruption need not hide the document. If the old clock
+      // is still frozen on a later tap, recover even if state says running.
+      const now=performance.now();
+      const old=this.ctx;
+      if(old&&(old.state==='closed'||old.state==='interrupted'||
+          (this.clock===old.currentTime&&now-this.clockSince>500)))this.release();
+      if(!this.ctx){
         const ctx=new AC({latencyHint:'interactive'});
         this.ctx=ctx;
         const bus=this.bus=ctx.createDynamicsCompressor();
         bus.threshold.value=-9;bus.knee.value=5;bus.ratio.value=6;
         bus.attack.value=.003;bus.release.value=.12;bus.connect(ctx.destination);
-        this.buffers={};
       }
-      if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
-    }catch{this.ctx=null}
+      if(this.clock!==this.ctx.currentTime){
+        this.clock=this.ctx.currentTime;
+        this.clockSince=now;
+      }
+      this.resume();
+    }catch{this.release()}
   }
   play(events,when,group){
+    // A device disappearing mid-tap must not stop the score or animation.
+    try{this.schedule(events,when,group)}catch{this.release()}
+  }
+  schedule(events,when,group){
     const ctx=this.ctx;
     if(!ctx||ctx.state==='closed')return;
     const start=ctx.currentTime+Math.max(.003,(when-performance.now())/1000);
@@ -175,11 +206,13 @@ export class Sampler {
     const now=this.ctx.currentTime;
     for(const node of this.active){
       if(group&&node.group!==group)continue;
-      if(node.trigger>now)node.source.stop(now);
-      else{
-        node.level.gain.setTargetAtTime(.00001,now,.005);
-        node.source.stop(now+.026);
-      }
+      try{
+        if(node.trigger>now)node.source.stop(now);
+        else{
+          node.level.gain.setTargetAtTime(.00001,now,.005);
+          node.source.stop(now+.026);
+        }
+      }catch{/* The audio session may already have ended. */}
       this.active.delete(node);
     }
   }

@@ -1,11 +1,13 @@
-import {Band,createBandView} from './band.js?v=6';
+import {Band,createBandView} from './band.js?v=8';
+import {bindInput} from './input.js?v=8';
 import {readMix} from './rhythm.js?v=5';
-import {createInstruments} from './instruments.js?v=6';
-import {PunchLog,dayKey,prefix,bagPrefix} from './records.js?v=7';
-import {createLogView} from './log-view.js?v=7';
+import {createInstruments} from './instruments.js?v=8';
+import {PunchLog,dayKey,prefix,bagPrefix} from './records.js?v=8';
+import {rewardKey} from './rewards.js?v=8';
+import {createLogView} from './log-view.js?v=8';
 import {createVoice,wonOnHit} from './titles.js?v=7';
 import {createBook} from './title-book.js?v=7';
-import {createCollection} from './collection.js?v=6';
+import {createCollection} from './collection.js?v=8';
 import {makeParty} from './party.js';
 import {makeScene,SHOT_TIME} from './sprites.js?v=6';
 import {kana, number} from './type.js';
@@ -130,13 +132,6 @@ book.dialog.addEventListener('close',()=>{checkDay();wake()});
 function isControl(target){
   return book.dialog.open||closet.open||dialog.open||instruments.dialog.open||!!target.closest?.('.tools,button:not(#punch),input,summary');
 }
-// Some touch browsers permit the audio context to run only on release.
-function resumeIfNeeded(e){
-  if(!isControl(e.target))band.wakeAudio();
-}
-game.addEventListener('pointerup',resumeIfNeeded);
-game.addEventListener('touchend',resumeIfNeeded,{passive:true});
-
 let started=-Infinity,prev=0,lastHit=-Infinity,alternate=false,waiting=false;
 let x=0,v=0,frame=0,timer=0,released=0;
 function contact(t){
@@ -185,7 +180,7 @@ function punch(){
   if(waiting)contact(now);
   alternate=now-started<690?!alternate:false;
   started=now;waiting=true;
-  const previous=log.total;
+  const previous=log.rewards.ids.length;
   const id=collection.current.id;
   score=log.hit(day,id);
   const celebrate=band.tap(now,score,collection.current.voice);
@@ -201,18 +196,16 @@ function punch(){
   wake();
 }
 
-// Count each pointer once. The separate click path is for keyboard / assistive input.
-game.addEventListener('pointerdown',event=>{
-  if(event.button!==0||isControl(event.target))return;
-  punch();
-});
-$('punch').addEventListener('click',e=>{if(e.detail===0&&!isControl(e.target))punch()});
+bindInput(game,$('punch'),isControl,punch,()=>band.resumeAudio());
 window.addEventListener('keydown',e=>{
   if(e.code!=='Space'||isControl(e.target)||e.ctrlKey||e.metaKey||e.altKey)return;
   e.preventDefault();
   if(!e.repeat)punch();
 });
 window.addEventListener('storage',e=>{
+  if(e.key===rewardKey){
+    log.sync(e.key,e.newValue);collection.refresh();
+  }
   if(e.key==='posu.v1.day'||e.key?.startsWith(prefix)){
     log.sync(e.key,e.newValue);refreshCount();records.refresh();
   }
@@ -230,13 +223,19 @@ window.addEventListener('storage',e=>{
     wake();
   }
 });
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){
-    cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;
-    quiet();band.silence();party.stop();collection.hidePrize();
-    waiting=false;x=v=0;started=lastHit=-Infinity;
-  }else{checkDay();refreshCount();records.refresh();wake()}
+function background(){
+  cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;
+  quiet();band.sleep();party.stop();collection.hidePrize();
+  waiting=false;x=v=0;started=lastHit=-Infinity;
+}
+function foreground(){
+  checkDay();refreshCount();records.refresh();wake();
+}
+document.addEventListener('visibilitychange',()=>document.hidden?background():foreground());
+window.addEventListener('pagehide',background);
+window.addEventListener('pageshow',e=>{
+  if(e.persisted)band.sleep();
+  if(!document.hidden)foreground();
 });
-window.addEventListener('pageshow',()=>{checkDay();wake()});
 reduced.addEventListener?.('change',wake);
 draw(performance.now());

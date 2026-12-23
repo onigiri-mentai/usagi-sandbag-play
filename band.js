@@ -1,5 +1,5 @@
 import {players,Rhythm,bandSize,flourish,isHundred} from './rhythm.js?v=5';
-import {Sampler} from './sound.js?v=6';
+import {Sampler} from './sound.js?v=8';
 
 // 18x18 instrument sprites. The silhouettes stay in sight while players join.
 const art=[
@@ -170,6 +170,13 @@ export class Band {
     this.performing=on;
   }
   wakeAudio(){if(this.enabled)this.sampler.unlock()}
+  resumeAudio(){if(this.enabled)this.sampler.resume()}
+  sleep(){
+    // Keep the selected instruments, mute setting and progress. Discard only
+    // the interrupted phrase and its audio session until the next gesture.
+    this.silence();
+    this.sampler.release();
+  }
   muteOrPlay(on){
     this.enabled=on;
     this.sampler.stop();

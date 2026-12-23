@@ -1,20 +1,20 @@
-import {bags,shelves,bagFor,earned,nextBag,drawIcon} from './bags.js?v=6';
+import {bags,shelves,earned,drawIcon} from './bags.js?v=6';
 
 const fmt=n=>n.toLocaleString('ja-JP');
-const newestFirst=[...bags].reverse();
 
 export function createCollection(log,storage,band,onChange){
   const $=id=>document.getElementById(id);
   const dialog=$('collection'),list=$('bag-list'),apply=$('apply-bag');
   const button=$('bags'),prize=$('prize'),picker=$('shelf');
   const previous=$('prev-shelf'),nextPage=$('next-shelf');
-  let current=bagFor(storage.get('bag'),log.total),selected=current;
+  const {rewards}=log;
+  let current=rewards.selected(storage.get('bag')),selected=current;
   // Older versions showed all six rewards together. With pages, only mark
   // items the player actually saw, even if many arrived via a CSV import.
   const seen=new Set(earned(Number(storage.get('bag-seen'))||0).map(b=>b.id));
   const readPages=()=>storage.get('bag-read')?.split(',').forEach(id=>seen.add(id));
   readPages();
-  const fresh=b=>b.at<=log.total&&!seen.has(b.id);
+  const fresh=b=>rewards.owns(b.id)&&!seen.has(b.id);
   let page=0,prizeTimer;
   const options=shelves.map((shelf,i)=>{
     const option=document.createElement('option');
@@ -31,7 +31,7 @@ export function createCollection(log,storage,band,onChange){
     drawIcon(card.children[0],bag);
     card.children[1].textContent=bag.name;
     card.addEventListener('click',()=>{
-      if(log.total<bag.at)return;
+      if(!rewards.owns(bag.id))return;
       selected=bag;
       band.preview(bag.voice);
       showSelection();
@@ -47,13 +47,12 @@ export function createCollection(log,storage,band,onChange){
   }
   function draw(){
     const total=log.total;
-    const next=nextBag(total),owned=earned(total);
-    const last=owned.at(-1).at;
-    $('bag-total').textContent=owned.length+' / '+bags.length;
-    $('bag-total').setAttribute('aria-label',bags.length+'種類のうち'+owned.length+'種類を獲得');
+    const {nextAt,lastAt,ids}=rewards;
+    $('bag-total').textContent=ids.length+' / '+bags.length;
+    $('bag-total').setAttribute('aria-label',bags.length+'種類のうち'+ids.length+'種類を獲得');
     $('lifetime').textContent=fmt(total);
-    $('next-bag').textContent=next?'あと'+fmt(next.at-total)+'発で'+next.name:'全種類そろったよ！';
-    $('progress-fill').style.width=(next?(total-last)/(next.at-last)*100:100)+'%';
+    $('next-bag').textContent=nextAt?'次まであと'+fmt(Math.max(0,nextAt-total))+'発':'全種類そろったよ！';
+    $('progress-fill').style.width=(nextAt?Math.min(100,Math.max(0,(total-lastAt)/(nextAt-lastAt)*100)):100)+'%';
     options.forEach((option,i)=>{
       const shelf=shelves[i];
       option.textContent=(i+1)+'/'+shelves.length+'　'+shelf.name+(shelf.items.some(fresh)?' •':'');
@@ -64,16 +63,16 @@ export function createCollection(log,storage,band,onChange){
     const shelf=shelves[page];
     list.setAttribute('aria-label',shelf.name+'のバッグ');
     const visible=shelf.items.map(bag=>{
-      const card=cardFor(bag),locked=bag.at>total;
+      const card=cardFor(bag),locked=!rewards.owns(bag.id);
       card.disabled=locked;
-      card.children[2].textContent=locked?fmt(bag.at)+'発':bag.sound;
+      card.children[2].textContent=locked?'未獲得':bag.sound;
       card.children[3].hidden=!fresh(bag);
-      card.setAttribute('aria-label',bag.name+'、'+(locked?'累計'+fmt(bag.at)+'発で入手':
+      card.setAttribute('aria-label',bag.name+'、'+(locked?'未獲得':
         (fresh(bag)?'新着、':'')+bag.sound+(band.enabled?'、音を試す':'')));
       return card;
     });
     if(list.firstElementChild!==visible[0])list.replaceChildren(...visible);
-    $('try-hint').textContent=shelf.items.every(b=>b.at>total)?'累計パンチ数で手に入るよ':
+    $('try-hint').textContent=shelf.items.every(b=>!rewards.owns(b.id))?'どれが出るかはお楽しみ！':
       band.enabled?'バッグをタップして音を聴いてみよう':'いまは消音中だよ。音はゲーム画面でオンにできるよ';
     showSelection();
   }
@@ -118,8 +117,8 @@ export function createCollection(log,storage,band,onChange){
     prize.hidden=true;
   }
   function unlock(now,previous,celebrating){
-    const item=newestFirst.find(b=>b.at>previous&&b.at<=log.total);
-    if(!item)return;
+    if(rewards.ids.length<=previous)return;
+    const item=rewards.items.at(-1);
     refresh();
     if(!celebrating)band.unlockCue(now);
     hidePrize();
@@ -137,7 +136,7 @@ export function createCollection(log,storage,band,onChange){
     band.silence();
     selected=current;
     readPages();
-    const focus=newestFirst.find(fresh)??current;
+    const focus=rewards.items.reverse().find(fresh)??current;
     page=shelves.findIndex(s=>s.items.includes(focus));
     draw();
     dialog.showModal();dialog.scrollTop=0;
@@ -148,7 +147,7 @@ export function createCollection(log,storage,band,onChange){
     markRead();refresh();
   });
   apply.onclick=()=>{
-    current=bagFor(selected.id,log.total);
+    current=rewards.selected(selected.id);
     storage.set('bag',current.id);
     updateLabel();
     dialog.close();

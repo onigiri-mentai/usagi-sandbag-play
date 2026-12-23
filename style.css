@@ -42,6 +42,8 @@ h1 img{width:clamp(28px,7.1vw,40px);height:auto;transform:translateY(1px)}
 .pixel-button:active{transform:translateY(2px)}
 .pixel-button:active::after{box-shadow:none}
 .playfield{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;min-height:0;padding-bottom:1.6vh}
+/* Scope gesture suppression to play. The album and records keep native scrolling. */
+.playfield,#stage,#play,#punch,#punch *{touch-action:none}
 .tally{flex:none;position:relative;display:grid;justify-items:center;gap:clamp(9px,1.55vh,17px);margin-top:0.45vh}
 .tally h2{display:flex;gap:1em;align-items:center;font-size:clamp(.94rem,1.99vh,1.26rem);line-height:1.25;letter-spacing:.095em;font-weight:800}
 .tally h2 i{position:relative;display:inline-block;color:#ffbd31;width:4px;height:14px;background:currentColor}
