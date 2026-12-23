@@ -1,6 +1,21 @@
 // One local calendar day per key. A tap only writes the current day, regardless
 // of how many years the player has kept. Old game builds used posu.v1.day.
 export const prefix='posu.v2.count.';
+export const bagPrefix='posu.v3.targets.';
+// Keep the original daily score intact. Older scores have no known target.
+// Each new day's breakdown is also a single optional field in CSV backups.
+const serialize=counts=>Array.from(counts,([id,n])=>id+':'+n).join(' ');
+const sum=counts=>Array.from(counts.values()).reduce((n,v)=>n+v,0);
+function parseTargets(raw){
+  const counts=new Map();
+  if(raw==='')return counts;
+  for(const pair of raw.split(' ')){
+    const match=/^([a-z][a-z0-9-]{0,31}):([1-9]\d{0,8})$/.exec(pair);
+    if(!match||counts.has(match[1]))return null;
+    counts.set(match[1],Number(match[2]));
+  }
+  return counts;
+}
 const pad=n=>String(n).padStart(2,'0');
 export const dayKey=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 export function shiftDay(key,amount){
@@ -20,6 +35,8 @@ const getCount=raw=>raw!==null&&/^\d+$/.test(raw)&&valid(+raw)?+raw:0;
 export class PunchLog {
   constructor(store){
     this.counts=new Map();
+    this.targets=new Map();
+    this.bagTotals=new Map();
     // Derived from all saved days, including a migrated day or a CSV merge.
     // No second persisted total to drift or double count.
     this.total=0;
@@ -28,7 +45,7 @@ export class PunchLog {
       this.store=store===undefined?window.localStorage:store;
       for(let i=0;i<this.store.length;i++){
         const key=this.store.key(i);
-        if(key?.startsWith(prefix))this.sync(key,this.store.getItem(key));
+        if(key?.startsWith(prefix)||key?.startsWith(bagPrefix))this.sync(key,this.store.getItem(key));
       }
       this.sync('posu.v1.day',this.store.getItem('posu.v1.day'));
     }catch{this.persistent=false}
@@ -39,12 +56,39 @@ export class PunchLog {
       if(!pair)return;
       const day=canonical(pair[1]), count=getCount(pair[2]);
       if(day&&count>this.count(day))this.write(day,count);
+    }else if(key?.startsWith(bagPrefix)&&value){
+      const day=canonical(key.slice(bagPrefix.length)),counts=parseTargets(value);
+      if(day&&counts&&valid(sum(counts)))this.mergeTargets(day,counts);
     }else if(key?.startsWith(prefix)){
       const day=canonical(key.slice(prefix.length)),count=getCount(value);
       if(day&&count>this.count(day))this.remember(day,count);
     }
   }
   count(day){return this.counts.get(day)||0}
+  forBag(id){return this.bagTotals.get(id)||0}
+  mergeTargets(day,counts){
+    const current=this.targets.get(day)||new Map();
+    let changed=false;
+    for(const [id,n] of counts){
+      const old=current.get(id)||0;
+      if(n<=old)continue;
+      current.set(id,n);changed=true;
+      this.bagTotals.set(id,this.forBag(id)+n-old);
+    }
+    if(changed){
+      this.targets.set(day,current);
+      const known=sum(current);
+      if(known>this.count(day))this.remember(day,known);
+    }
+    return changed;
+  }
+  saveTargets(day){
+    try{
+      const raw=serialize(this.targets.get(day));
+      this.store.setItem(bagPrefix+day,raw);
+      this.lastWrite={day,raw};
+    }catch{this.persistent=false}
+  }
   remember(day,count){
     this.total+=count-this.count(day);
     this.counts.set(day,count);
@@ -53,11 +97,24 @@ export class PunchLog {
     this.remember(day,count);
     try{this.store.setItem(prefix+day,String(count))}catch{this.persistent=false}
   }
-  hit(day){
+  hit(day,bagId){
     // A storage event from a second tab may still be in the task queue.
-    try{this.sync(prefix+day,this.store.getItem(prefix+day))}catch{this.persistent=false}
+    try{
+      this.sync(prefix+day,this.store.getItem(prefix+day));
+      if(bagId){
+        const raw=this.store.getItem(bagPrefix+day);
+        if(raw&&(this.lastWrite?.day!==day||this.lastWrite.raw!==raw))this.sync(bagPrefix+day,raw);
+      }
+    }catch{this.persistent=false}
     const total=this.count(day)+1;
     this.write(day,total);
+    if(bagId){
+      const counts=this.targets.get(day)||new Map();
+      counts.set(bagId,(counts.get(bagId)||0)+1);
+      this.targets.set(day,counts);
+      this.bagTotals.set(bagId,this.forBag(bagId)+1);
+      this.saveTargets(day);
+    }
     return total;
   }
   first(today){
@@ -76,23 +133,36 @@ export class PunchLog {
     return {points,total:values.reduce((a,b)=>a+b,0),peak:Math.max(...values),hasEarlier:first<points[0].date};
   }
   csv(){
-    const rows=Array.from(this.counts.keys()).sort().map(day=>day+','+this.count(day));
-    return '\uFEFF日付,パンチ数\r\n'+rows.join('\r\n')+'\r\n';
+    const extra=this.targets.size>0;
+    const rows=Array.from(this.counts.keys()).sort().map(day=>day+','+this.count(day)+
+      (extra?','+serialize(this.targets.get(day)||[]):''));
+    return '\uFEFF日付,パンチ数'+(extra?',バッグ別':'')+'\r\n'+rows.join('\r\n')+'\r\n';
   }
   restore(text){
     const lines=text.trim().split(/\r?\n/);
     const invalid=()=>{throw new Error('このゲームで保存したCSVを選んでね。')};
-    if(lines.shift()!=='日付,パンチ数'||!lines.length)invalid();
+    const header=lines.shift(),extra=header==='日付,パンチ数,バッグ別';
+    if((!extra&&header!=='日付,パンチ数')||!lines.length)invalid();
     const entries=new Map();
     for(const line of lines){
-      const row=/^(\d{4}-\d{2}-\d{2}),(\d+)$/.exec(line);
-      if(!row||!canonical(row[1])||!valid(+row[2])||+row[2]<1)invalid();
-      entries.set(row[1],Math.max(entries.get(row[1])||0,+row[2]));
+      const row=/^(\d{4}-\d{2}-\d{2}),(\d+)(?:,([^,]*))?$/.exec(line);
+      if(!row||!canonical(row[1])||!valid(+row[2])||+row[2]<1||(row[3]!==undefined)!==extra)invalid();
+      const [_,day,n,field='']=row,counts=parseTargets(field);
+      if(!counts||sum(counts)>Number(n))invalid();
+      const entry=entries.get(day)||{total:this.count(day),counts:new Map(this.targets.get(day))};
+      for(const [id,value] of counts)entry.counts.set(id,Math.max(value,entry.counts.get(id)||0));
+      entry.total=Math.max(entry.total,Number(n),sum(entry.counts));
+      if(!valid(entry.total))invalid();
+      entries.set(day,entry);
     }
     // Validate the whole file before the first write. Re-importing is idempotent.
     let updated=0;
-    for(const [day,value] of entries){
-      if(value>this.count(day)){this.write(day,value);updated++}
+    for(const [day,{total,counts}] of entries){
+      const more=total>this.count(day);
+      if(more)this.write(day,total);
+      const changed=this.mergeTargets(day,counts);
+      if(changed)this.saveTargets(day);
+      if(more||changed)updated++;
     }
     return updated;
   }

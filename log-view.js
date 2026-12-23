@@ -1,4 +1,4 @@
-import {dayKey,shiftDay} from './records.js?v=4';
+import {dayKey,shiftDay} from './records.js?v=7';
 
 const fmt=n=>n.toLocaleString('ja-JP');
 const parts=day=>day.split('-').map(Number);
@@ -79,7 +79,7 @@ export function createLogView(log,refreshCount){
     scaleButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.days===size)));
     $('chart-tip').textContent=points.filter(p=>p.count!==null).length<=1?
       '2日分の記録がたまると、点が線でつながるよ。':'グラフをなぞると、その日の回数がわかるよ。';
-    $('storage-note').textContent=log.persistent?'このブラウザに日ごとの合計を保存します。':'このブラウザでは保存できません。閉じる前にCSVを保存してね。';
+    $('storage-note').textContent=log.persistent?'日ごとの合計とバッグ別の回数をこのブラウザに保存します。':'このブラウザでは保存できません。閉じる前にCSVを保存してね。';
     $('export').disabled=log.counts.size===0;
     $('all-days').textContent=points.map(p=>stamp(p.date,true)+' '+(p.count===null?'記録なし':unit(p.count))).join('、');
     chart();

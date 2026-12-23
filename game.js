@@ -1,8 +1,10 @@
 import {Band,createBandView} from './band.js?v=6';
 import {readMix} from './rhythm.js?v=5';
 import {createInstruments} from './instruments.js?v=6';
-import {PunchLog,dayKey,prefix} from './records.js?v=4';
-import {createLogView} from './log-view.js?v=4';
+import {PunchLog,dayKey,prefix,bagPrefix} from './records.js?v=7';
+import {createLogView} from './log-view.js?v=7';
+import {createVoice,wonOnHit} from './titles.js?v=7';
+import {createBook} from './title-book.js?v=7';
 import {createCollection} from './collection.js?v=6';
 import {makeParty} from './party.js';
 import {makeScene,SHOT_TIME} from './sprites.js?v=6';
@@ -26,6 +28,24 @@ const storage={
   }
 };
 const log=new PunchLog();
+const book=createBook(log,storage);
+const bubble=$('bubble');
+function placeBubble(){
+  const stage=$('stage').getBoundingClientRect();
+  const digits=readout.getBoundingClientRect();
+  const top=document.querySelector('header').getBoundingClientRect().bottom;
+  const above=digits.left<stage.left+stage.width*.54?Math.max(top,digits.bottom):top;
+  bubble.classList.remove('beside');
+  bubble.classList.toggle('beside',stage.top-above<bubble.offsetHeight+6);
+}
+const voice=createVoice({
+  show(text){bubble.textContent=text;bubble.hidden=false;placeBubble()},
+  hide(){bubble.hidden=true;bubble.textContent=''}
+});
+window.addEventListener('resize',()=>{if(!bubble.hidden)placeBubble()});
+function quiet(){
+  voice.reset();book.stop();
+}
 let day=dayKey(),score=log.count(day);
 const records=createLogView(log,refreshCount);
 const closet=$('collection');
@@ -42,7 +62,7 @@ function showScore(bounce=false){
 }
 showScore();
 function refreshCount(){
-  day=dayKey();score=log.count(day);showScore();collection.refresh();
+  day=dayKey();score=log.count(day);showScore();collection.refresh();book.refresh();
 }
 function checkDay(){
   const date=dayKey();
@@ -78,6 +98,7 @@ sound.addEventListener('click',()=>{
   showSound();
 });
 mode.addEventListener('click',()=>{
+  voice.reset();
   const on=!band.performing;
   band.setPerformance(on);
   if(on)band.wakeAudio();
@@ -89,20 +110,25 @@ mode.addEventListener('click',()=>{
   wake();
 });
 $('band').addEventListener('click',()=>{
-  party.stop();instruments.open();wake();
+  quiet();party.stop();instruments.open();wake();
 });
 instruments.dialog.addEventListener('close',()=>{checkDay();wake()});
 $('bags').addEventListener('click',()=>{
-  party.stop();refreshCount();collection.open();wake();
+  quiet();party.stop();refreshCount();collection.open();wake();
 });
 closet.addEventListener('close',()=>{checkDay();wake()});
 $('history').addEventListener('click',()=>{
-  band.silence();party.stop();collection.hidePrize();
+  quiet();band.silence();party.stop();collection.hidePrize();
   refreshCount();records.open();wake();
 });
 dialog.addEventListener('close',()=>{refreshCount();wake()});
+$('titles').addEventListener('click',()=>{
+  quiet();band.silence();party.stop();collection.hidePrize();
+  refreshCount();book.open();wake();
+});
+book.dialog.addEventListener('close',()=>{checkDay();wake()});
 function isControl(target){
-  return closet.open||dialog.open||instruments.dialog.open||!!target.closest?.('.tools,button:not(#punch),input,summary');
+  return book.dialog.open||closet.open||dialog.open||instruments.dialog.open||!!target.closest?.('.tools,button:not(#punch),input,summary');
 }
 // Some touch browsers permit the audio context to run only on release.
 function resumeIfNeeded(e){
@@ -160,10 +186,14 @@ function punch(){
   alternate=now-started<690?!alternate:false;
   started=now;waiting=true;
   const previous=log.total;
-  score=log.hit(day);
+  const id=collection.current.id;
+  score=log.hit(day,id);
   const celebrate=band.tap(now,score,collection.current.voice);
   collection.unlock(now,previous,celebrate);
   if(celebrate)party.begin(now,score);
+  const won=wonOnHit(log,id);
+  book.announce(won,celebrate);
+  voice.tap(id,won,celebrate);
   showScore(true);
   game.classList.add('pressed');
   clearTimeout(released);
@@ -186,6 +216,10 @@ window.addEventListener('storage',e=>{
   if(e.key==='posu.v1.day'||e.key?.startsWith(prefix)){
     log.sync(e.key,e.newValue);refreshCount();records.refresh();
   }
+  if(e.key?.startsWith(bagPrefix)){
+    log.sync(e.key,e.newValue);book.refresh();
+  }
+  if(e.key==='posu.v1.titles-seen')book.refresh();
   if(e.key==='posu.v1.sound'){
     band.enabled=storage.get('sound')!=='off';
     if(!band.enabled)band.sampler.stop();
@@ -199,7 +233,7 @@ window.addEventListener('storage',e=>{
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;
-    band.silence();party.stop();collection.hidePrize();
+    quiet();band.silence();party.stop();collection.hidePrize();
     waiting=false;x=v=0;started=lastHit=-Infinity;
   }else{checkDay();refreshCount();records.refresh();wake()}
 });

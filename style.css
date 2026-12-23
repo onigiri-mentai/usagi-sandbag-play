@@ -196,7 +196,7 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
 @media (prefers-reduced-motion:reduce){.track::after{transition:none}}
 
 /* Daily record book. Keep the chart and its touch target in the same box. */
-#records,#collection,#instruments{
+#records,#collection,#instruments,#title-book{
   border:3px solid var(--ink);border-radius:15px;background:var(--paper);
   color:var(--ink);padding:0;width:min(462px,calc(100vw - 28px));max-width:none;
   max-height:calc(var(--height) - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -204,7 +204,7 @@ kbd{font:inherit;padding:.14em .55em .2em;border:1.4px solid #c2a68b;border-radi
   font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;
   -webkit-tap-highlight-color:transparent;
 }
-#records::backdrop,#collection::backdrop,#instruments::backdrop{background:rgb(63 35 14 / 32%)}
+#records::backdrop,#collection::backdrop,#instruments::backdrop,#title-book::backdrop{background:rgb(63 35 14 / 32%)}
 .sheet{padding:10px clamp(13px,4.75vw,24px) 4px}
 .sheet-title,.sheet-title h2,.periods,.ranges,.backup-actions,#point-value{display:flex;align-items:center}
 .sheet-title,.periods,#point-value{justify-content:space-between}
@@ -296,7 +296,7 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
 #bags{white-space:nowrap;flex-shrink:0;font-size:15px;letter-spacing:.025em;font-weight:800;gap:5px;padding:0 12px 3px}
 #bags::after{background:#ffe9ae;box-shadow:inset 0 -5px #ffc965}
 #bags:active::after{box-shadow:none}
-#unseen{
+#unseen,#rank-alert{
   position:absolute;right:-6px;top:-6px;padding:0 2px;min-width:21px;height:21px;
   color:#fff;background:#bc3156;border:2px solid var(--ink);border-radius:50%;
   font:bold 15px/17px ui-monospace,monospace
@@ -522,4 +522,138 @@ dialog button:focus-visible,#backup summary:focus-visible,.chart:has(:focus-visi
   .shelf-choice::after{right:6px;width:10px}
   #bag-list .bag-card strong{font-size:clamp(13px,2.2vw,15px)}
   #try-hint{margin:3px 0 9px}
+}
+
+/* Medal book. Keep the original playfield and controls in place. */
+#titles{display:flex;gap:5px;align-items:center;padding:0 12px 3px;font-size:15px;font-weight:800;white-space:nowrap}
+#seal{width:22px;height:auto}
+#titles::after{background:#ffe1ed;box-shadow:inset 0 -5px #ff9cb6}
+#titles:active::after{box-shadow:none}
+@media(hover:hover){#titles:hover::after{background:#ffccdf}}
+@media(orientation:portrait) and (max-width:580px){
+  #titles,#history{flex-direction:column;justify-content:center;gap:0;width:46px;padding:0 0 4px}
+  #titles span,#history span{display:block;font-size:12px;font-weight:850;line-height:1.15}
+  #seal{width:19px}
+  #history svg{width:19px;height:19px}
+  #wordmark{width:min(43vw,calc(100vw - 217px))}
+  .tools{gap:6px}
+  h1{gap:4px}
+}
+@media(orientation:portrait) and (max-width:354px){
+  h1 img{display:none}
+  #wordmark{width:calc(100vw - 188px)}
+}
+@media(orientation:landscape) and (max-width:910px){
+  #titles,#history,#bags{padding:0 0 3px;width:46px;justify-content:center}
+  #titles span,#history span,#bags span{display:none}
+}
+@media(orientation:landscape) and (max-width:588px){
+  #wordmark{width:22vw}
+  .tools,.gear{gap:5px}
+  #mode{gap:4px}
+}
+@media(orientation:landscape) and (max-width:542px){
+  .brand{position:absolute;top:62px;left:16px}
+  h1{visibility:hidden}
+  header{justify-content:center}
+}
+#title-book{width:min(494px,calc(100vw - 24px));overflow:hidden}
+.medals{
+  display:flex;flex-direction:column;min-height:0;
+  height:min(675px,calc(var(--height) - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  padding:8px clamp(10px,3.8vw,18px) 15px
+}
+.medals .sheet-title{flex:none}
+#close-titles{width:44px;height:44px;margin-right:-8px}
+#rank-total{font-size:14px;background:#ffedb8;padding:4px 9px;border-radius:7px;margin-left:auto;margin-right:9px;font-weight:800}
+.rank-tabs{display:flex;flex:none;gap:10px;margin-top:9px}
+.rank-tabs button{display:flex;align-items:center;justify-content:center;gap:9px;flex:1;height:44px;font-size:16px;
+  font-weight:850;background:#fff1d7;border:2px solid #e7c997;border-radius:10px;box-shadow:inset 0 -3px #ffe0a1}
+.rank-tabs span{font-size:14px}
+.rank-tabs button[aria-pressed=true]{background:#ffe0e7;border-color:#762c25;box-shadow:inset 0 -4px #ffa8bb}
+#secret-titles[aria-pressed=true]{background:#d7f5e6;border-color:#276552;box-shadow:inset 0 -4px #90dbb7}
+.rank-tabs button.unread::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;background:#c13458;border-radius:50%}
+#rank-goal{text-align:center;color:#87344b;font-weight:750;font-size:14px;line-height:1.5;margin:12px 0}
+#ranks:not([hidden]){flex:1;overflow-y:auto;overscroll-behavior:contain;display:grid;position:relative;grid-auto-rows:max-content;
+  list-style:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:5px 1px 4px;margin:0;align-content:start}
+#ranks:focus-visible{outline:2px solid #187355;outline-offset:2px}
+.rank{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;min-height:116px;background:#f6efdf;color:#78583f;border:2px solid #dfcbb2;
+  border-radius:10px;box-shadow:inset 0 -4px #e9deca;padding:9px 2px 12px;text-align:center
+}
+.rank canvas{height:33px;width:auto;flex:none}
+.rank.found{min-height:134px}
+.rank strong{font-size:clamp(13px,3.65vw,16px);font-weight:900;line-height:1.45}
+.rank span,.rank small{font-size:13px;font-weight:700;line-height:1.45}
+.rank small{color:#7c4931}
+.rank.found{color:var(--ink);border-color:#ad7538;background:#fff2c5;box-shadow:inset 0 -4px #ffdb83}
+.rank.found span{color:#a23a5d}
+.secret .rank.found{background:#e6faef;box-shadow:inset 0 -4px #9bdabe;border-color:#4d856a}
+.secret .rank canvas{height:45px}
+.secret .rank.found{min-height:144px}
+.secret .rank:only-child{grid-column:1/-1;justify-self:center;width:min(100%,260px);padding-block:16px 20px}
+.secret .rank:only-child canvas{height:59px}
+.rank b{position:absolute;right:0;top:-5px;padding:3px 5px;border-radius:4px;background:#b83d60;color:white;font:900 12px/1.1 ui-monospace,monospace}
+#no-discoveries:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;
+  background:#fff4db;border-radius:12px;border:2px dashed #dab984;color:#704b36}
+#mystery{width:60px;height:auto}
+#no-discoveries strong{font-size:20px}
+#no-discoveries p{font-weight:700}
+@media(max-width:364px){
+  #rank-total{font-size:12px;margin-right:4px}
+  #ranks:not([hidden]){gap:6px}
+  .rank strong{font-size:13px}
+  .rank small,.rank span{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #title-book{width:min(690px,calc(100vw - 40px));max-height:calc(var(--height) - 16px)}
+  .medals{height:calc(var(--height) - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:2px 13px 9px}
+  .rank-tabs{margin:0}
+  #rank-goal{margin:5px 0}
+  #ranks:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #no-discoveries:not([hidden]){gap:4px}
+  #mystery{width:38px}
+  .rank{gap:1px;min-height:103px;padding:5px 1px 9px}
+  .rank.found{min-height:115px}
+  .secret .rank.found{min-height:126px}
+  .secret .rank:only-child{padding-block:5px 9px}
+  .secret .rank:only-child canvas{height:45px}
+}
+
+/* The banner trades places with the daily caption without pushing the scene. */
+#rank-toast:not([hidden]){
+  position:absolute;top:0;left:50%;transform:translate(-50%,-32%);z-index:2;
+  display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:none;white-space:nowrap;
+  padding:3px 13px 5px;width:max-content;min-width:calc(100% + 14px);height:clamp(36px,5dvh,44px);
+  font-size:clamp(15px,2.2dvh,20px);background:#ffefac;border:2px solid #ad6425;
+  box-shadow:inset 0 -3px #ffcf66;border-radius:6px;animation:ribbon-in .23s ease-out
+}
+#rank-toast.secret:not([hidden]){background:#d7f7e8;border-color:#267859;box-shadow:inset 0 -3px #81d9b5}
+#toast-medal{height:115%;width:auto}
+#toast-kind{font-size:13px;font-weight:800;color:#953447}
+#toast-name{font-weight:900}
+.tally:has(#rank-toast:not([hidden])) h2{visibility:hidden}
+@keyframes ribbon-in{from{transform:translate(-50%,-32%) scale(.84)}60%{transform:translate(-50%,-32%) scale(1.04)}}
+@media(orientation:landscape) and (max-height:565px){
+  #rank-toast:not([hidden]){gap:4px;padding:1px 8px 3px;height:31px;font-size:14px}
+  #toast-kind{font-size:12px}
+}
+@media(orientation:landscape) and (max-width:650px){#toast-kind{display:none}}
+#stage{position:relative}
+#bubble:not([hidden]){
+  position:absolute;bottom:100%;left:30.5%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  background:#fff;box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),0 6px #f6dcb0;
+  font-size:clamp(15px,min(4.45vw,2.35dvh),21px);line-height:1.1;font-weight:800;letter-spacing:.02em;
+  text-align:center;padding:.6em .85em;animation:talk 2.85s both
+}
+#bubble::before,#bubble::after{content:"";position:absolute;left:calc(50% - 10px);bottom:-12px;width:21px;height:12px;
+  background:var(--ink);clip-path:polygon(0 0,100% 0,100% 25%,86% 25%,86% 50%,71% 50%,71% 75%,57% 75%,57% 100%,43% 100%,43% 75%,29% 75%,29% 50%,14% 50%,14% 25%,0 25%)}
+#bubble::after{background:#fff;bottom:-9px}
+#bubble.beside:not([hidden]){bottom:auto;top:17%;left:54%;transform:none;font-size:clamp(14px,3.9vw,17px)}
+#bubble.beside::before,#bubble.beside::after{left:-15px;bottom:4px;transform:rotate(90deg)}
+#bubble.beside::after{left:-12px}
+@keyframes talk{0%,100%{opacity:0}6%,90%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #rank-toast:not([hidden]),#bubble:not([hidden]){animation:none}
 }
