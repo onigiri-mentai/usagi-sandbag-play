@@ -1,4 +1,4 @@
-import {dayKey,shiftDay} from './records.js?v=8';
+import {dayKey,shiftDay} from './records.js?v=9';
 
 const fmt=n=>n.toLocaleString('ja-JP');
 const parts=day=>day.split('-').map(Number);

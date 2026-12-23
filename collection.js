@@ -47,11 +47,13 @@ export function createCollection(log,storage,band,onChange){
   }
   function draw(){
     const total=log.total;
-    const {nextAt,lastAt,ids}=rewards;
+    const {nextAt,lastAt,nextStarter,ids}=rewards;
     $('bag-total').textContent=ids.length+' / '+bags.length;
     $('bag-total').setAttribute('aria-label',bags.length+'種類のうち'+ids.length+'種類を獲得');
     $('lifetime').textContent=fmt(total);
-    $('next-bag').textContent=nextAt?'次まであと'+fmt(Math.max(0,nextAt-total))+'発':'全種類そろったよ！';
+    const remaining=nextAt===undefined?'':'あと'+fmt(Math.max(0,nextAt-total))+'発';
+    $('next-bag').textContent=nextStarter?remaining+'で'+nextStarter.name:
+      remaining?'次まで'+remaining:'全種類そろったよ！';
     $('progress-fill').style.width=(nextAt?Math.min(100,Math.max(0,(total-lastAt)/(nextAt-lastAt)*100)):100)+'%';
     options.forEach((option,i)=>{
       const shelf=shelves[i];
@@ -65,14 +67,16 @@ export function createCollection(log,storage,band,onChange){
     const visible=shelf.items.map(bag=>{
       const card=cardFor(bag),locked=!rewards.owns(bag.id);
       card.disabled=locked;
-      card.children[2].textContent=locked?'未獲得':bag.sound;
+      const requirement=page===0?fmt(bag.at)+'発':'未獲得';
+      card.children[2].textContent=locked?requirement:bag.sound;
       card.children[3].hidden=!fresh(bag);
-      card.setAttribute('aria-label',bag.name+'、'+(locked?'未獲得':
+      card.setAttribute('aria-label',bag.name+'、'+(locked?(page===0?'累計'+requirement+'で入手':requirement):
         (fresh(bag)?'新着、':'')+bag.sound+(band.enabled?'、音を試す':'')));
       return card;
     });
     if(list.firstElementChild!==visible[0])list.replaceChildren(...visible);
-    $('try-hint').textContent=shelf.items.every(b=>!rewards.owns(b.id))?'どれが出るかはお楽しみ！':
+    $('try-hint').textContent=shelf.items.every(b=>!rewards.owns(b.id))?
+      (nextStarter?'「はじまり」のあとはランダムだよ':'どれが出るかはお楽しみ！'):
       band.enabled?'バッグをタップして音を聴いてみよう':'いまは消音中だよ。音はゲーム画面でオンにできるよ';
     showSelection();
   }

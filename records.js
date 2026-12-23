@@ -1,4 +1,4 @@
-import {Rewards,parseRewards,rewardKey} from './rewards.js?v=8';
+import {Rewards,parseRewards,rewardKey} from './rewards.js?v=9';
 import {earned} from './bags.js?v=6';
 
 // One local calendar day per key. A tap only writes the current day, regardless

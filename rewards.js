@@ -1,6 +1,7 @@
 import {bags,shelves,earned} from './bags.js?v=6';
 
 export const rewardKey='posu.v3.rewards';
+const starters=shelves[0].items;
 const byId=new Map(bags.map(b=>[b.id,b]));
 const category=new Map(shelves.flatMap(s=>s.items.map(b=>[b.id,s])));
 
@@ -33,7 +34,12 @@ export class Rewards {
     this.slots=0;
     this.sync(total);
   }
-  get nextAt(){return this.ids.length<bags.length?bags[this.slots].at:undefined}
+  get nextStarter(){return starters.find(b=>!this.owns(b.id))}
+  get nextAt(){
+    if(this.ids.length===bags.length)return undefined;
+    // Earlier random draws may already include a later starter.
+    return this.nextStarter?.at??bags[Math.max(this.slots,starters.length)]?.at;
+  }
   get lastAt(){return bags[this.slots-1].at}
   get items(){return this.ids.map(id=>byId.get(id))}
   owns(id){return this.ids.includes(id)}
@@ -63,6 +69,13 @@ export class Rewards {
     if(incoming.length){
       this.ids=[...new Set([...this.ids,...incoming])];
       this.slots=Math.max(this.slots,importedSlots);
+    }
+    // The opening shelf follows its original milestones. Backfill any gaps
+    // in a random-era save without taking away prizes or consuming a draw.
+    for(const [i,bag] of starters.entries()){
+      if(total<bag.at)break;
+      if(!this.owns(bag.id))this.ids.push(bag.id);
+      this.slots=Math.max(this.slots,i+1);
     }
     while(this.nextAt!==undefined&&total>=this.nextAt){
       this.ids.push(draw(this.ids,this.random));
